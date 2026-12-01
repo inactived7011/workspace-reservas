@@ -8,3 +8,4 @@
 | 05/11/2026 | Aplicación de Branding (Tailwind) | — | Braulio Echevarria | Ninguna. |
 | 12/11/2026 | Desarrollo de vistas y modal de reservas (Hito 2) | 3 horas | Braulio Echevarria | Conflicto con Alpine.js en bucles. Solución: Modal nativo x-data. |
 | 17/11/2026 | Estructuración de documentación Hito 3 y cálculo de pesos | 1.5 horas | Braulio Echevarria | Ninguna. Ajuste de porcentajes al 70%. |
+| 01/12/2026 | Limpieza de repositorio e implementación de roles y middleware de seguridad (Hito Final) | 1 hora | Las rutas `/admin` y `/cliente` no bloqueaban acceso cruzado. Solución: migración de columna `role` y `RoleMiddleware`. |
