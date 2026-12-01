@@ -1,21 +1,21 @@
 <?php
 
+use App\Http\Controllers\AdminController;
+use App\Http\Controllers\ClienteController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\ClienteController;
-use App\Http\Controllers\AdminController;
 
 Route::get('/', function () {
     return view('welcome');
 });
 
-
-// Ruta puente que soluciona el error 404 de Breeze
+// Ruta puente que redirige según el rol del usuario autenticado
 Route::get('/dashboard', function () {
-    if(auth()->user()->email === 'admin@admin.com') {
-        return redirect('/admin/dashboard');
+    if (auth()->user()->isAdmin()) {
+        return redirect()->route('admin.dashboard');
     }
-    return redirect('/cliente/dashboard');
+
+    return redirect()->route('cliente.dashboard');
 })->middleware(['auth', 'verified'])->name('dashboard');
 
 // Rutas exclusivas para Administrador
@@ -32,8 +32,8 @@ Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
     Route::get('/admin/reportes/exportar', [AdminController::class, 'exportarReporteCsv'])->name('admin.reportes.exportar');
 });
 
-// Rutas para Cliente
-Route::middleware(['auth', 'verified'])->group(function () {
+// Rutas exclusivas para Cliente
+Route::middleware(['auth', 'verified', 'role:cliente'])->group(function () {
     Route::get('/cliente/dashboard', [ClienteController::class, 'index'])->name('cliente.dashboard');
     Route::post('/cliente/reservas', [ClienteController::class, 'storeReserva'])->name('cliente.reservas.store');
     Route::delete('/cliente/reservas/{id}', [ClienteController::class, 'cancelReserva'])->name('cliente.reservas.destroy');
