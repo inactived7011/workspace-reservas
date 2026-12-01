@@ -3,9 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\Espacio;
+use App\Models\Reserva;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AdminController extends Controller
 {
@@ -133,5 +136,168 @@ class AdminController extends Controller
         return redirect()
             ->route('admin.dashboard')
             ->with('success', "Espacio '{$nombre}' eliminado permanentemente.");
+    }
+
+    /**
+     * Muestra el listado global de reservas, filtros por estado/fecha y reporte financiero.
+     *
+     * @param  Request  $request  Parámetros opcionales de filtrado (estado, fecha_inicio, fecha_fin)
+     * @return View
+     */
+    public function reservas(Request $request): View
+    {
+        $reservas = $this->buildReservasQuery($request)->get();
+
+        $totalReservas = $reservas->count();
+        $reservasConfirmadas = $reservas->where('estado', 'Confirmada')->count();
+        $reservasCanceladas = $reservas->where('estado', 'Cancelada')->count();
+        $ingresosConfirmados = (float) $reservas->where('estado', 'Confirmada')->sum('total');
+
+        $resumenPorEspacio = $reservas
+            ->where('estado', 'Confirmada')
+            ->groupBy('espacio_id')
+            ->map(function ($grupo) {
+                $espacio = $grupo->first()->espacio;
+
+                return [
+                    'nombre' => $espacio?->nombre ?? 'Espacio eliminado',
+                    'tipo' => $espacio?->tipo ?? '-',
+                    'cantidad' => $grupo->count(),
+                    'ingresos' => (float) $grupo->sum('total'),
+                ];
+            })
+            ->sortByDesc('ingresos')
+            ->values();
+
+        return view('admin.reservas', compact(
+            'reservas',
+            'totalReservas',
+            'reservasConfirmadas',
+            'reservasCanceladas',
+            'ingresosConfirmados',
+            'resumenPorEspacio'
+        ));
+    }
+
+    /**
+     * Actualiza el estado de una reserva (Confirmada o Cancelada).
+     *
+     * @param  Request  $request  Nuevo estado validado
+     * @param  Reserva  $reserva  Instancia de la reserva a actualizar
+     * @return RedirectResponse
+     */
+    public function updateEstadoReserva(Request $request, Reserva $reserva): RedirectResponse
+    {
+        $validated = $request->validate([
+            'estado' => ['required', 'in:Confirmada,Cancelada'],
+        ], [
+            'estado.required' => 'El estado es obligatorio.',
+            'estado.in' => 'El estado debe ser Confirmada o Cancelada.',
+        ]);
+
+        $reserva->estado = $validated['estado'];
+        $reserva->save();
+
+        return redirect()
+            ->route('admin.reservas.index', $request->only(['estado_filtro', 'fecha_inicio', 'fecha_fin']))
+            ->with('success', "Reserva #{$reserva->id} actualizada a '{$reserva->estado}'.");
+    }
+
+    /**
+     * Exporta en formato CSV compatible con Excel (UTF-8 BOM) las reservas filtradas y el total de ingresos.
+     *
+     * @param  Request  $request  Parámetros activos de filtrado
+     * @return StreamedResponse
+     */
+    public function exportarReporteCsv(Request $request): StreamedResponse
+    {
+        $reservas = $this->buildReservasQuery($request)->get();
+        $nombreArchivo = 'reporte_reservas_' . now()->format('Y-m-d_His') . '.csv';
+
+        return response()->streamDownload(function () use ($reservas): void {
+            $handle = fopen('php://output', 'w');
+
+            // BOM UTF-8 para lectura correcta de tildes en Microsoft Excel
+            fwrite($handle, "\xEF\xBB\xBF");
+
+            fputcsv($handle, [
+                'ID',
+                'Cliente',
+                'Correo',
+                'Espacio',
+                'Tipo',
+                'Fecha',
+                'Hora Inicio',
+                'Hora Fin',
+                'Total (S/)',
+                'Estado',
+            ]);
+
+            $ingresosConfirmados = 0.0;
+
+            foreach ($reservas as $reserva) {
+                $total = (float) $reserva->total;
+
+                if ($reserva->estado === 'Confirmada') {
+                    $ingresosConfirmados += $total;
+                }
+
+                fputcsv($handle, [
+                    $reserva->id,
+                    $reserva->user?->name ?? 'Usuario eliminado',
+                    $reserva->user?->email ?? '-',
+                    $reserva->espacio?->nombre ?? 'Espacio eliminado',
+                    $reserva->espacio?->tipo ?? '-',
+                    $reserva->fecha,
+                    $reserva->hora_inicio,
+                    $reserva->hora_fin,
+                    number_format($total, 2, '.', ''),
+                    $reserva->estado,
+                ]);
+            }
+
+            fputcsv($handle, []);
+            fputcsv($handle, [
+                '',
+                '',
+                '',
+                '',
+                '',
+                '',
+                '',
+                'TOTAL INGRESOS CONFIRMADOS (S/)',
+                number_format($ingresosConfirmados, 2, '.', ''),
+                '',
+            ]);
+
+            fclose($handle);
+        }, $nombreArchivo, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
+    /**
+     * Construye la consulta filtrada de reservas con relaciones cargadas (eager loading).
+     *
+     * @param  Request  $request  Filtros enviados por query string
+     * @return Builder
+     */
+    private function buildReservasQuery(Request $request): Builder
+    {
+        $query = Reserva::with(['user', 'espacio'])->latest('fecha')->latest('id');
+
+        if ($request->filled('estado') && in_array($request->estado, ['Confirmada', 'Cancelada'], true)) {
+            $query->where('estado', $request->estado);
+        }
+
+        if ($request->filled('fecha_inicio')) {
+            $query->whereDate('fecha', '>=', $request->fecha_inicio);
+        }
+
+        if ($request->filled('fecha_fin')) {
+            $query->whereDate('fecha', '<=', $request->fecha_fin);
+        }
+
+        return $query;
     }
 }

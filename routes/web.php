@@ -18,7 +18,6 @@ Route::get('/dashboard', function () {
     return redirect('/cliente/dashboard');
 })->middleware(['auth', 'verified'])->name('dashboard');
 
-// Rutas para Administrador
 // Rutas exclusivas para Administrador
 Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
     Route::get('/admin/dashboard', [AdminController::class, 'index'])->name('admin.dashboard');
@@ -26,6 +25,11 @@ Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
     Route::put('/admin/espacios/{espacio}', [AdminController::class, 'updateEspacio'])->name('admin.espacios.update');
     Route::patch('/admin/espacios/{espacio}/toggle', [AdminController::class, 'toggleEspacio'])->name('admin.espacios.toggle');
     Route::delete('/admin/espacios/{espacio}', [AdminController::class, 'destroyEspacio'])->name('admin.espacios.destroy');
+
+    // Módulo de reservas globales, reportes y exportación CSV
+    Route::get('/admin/reservas', [AdminController::class, 'reservas'])->name('admin.reservas.index');
+    Route::patch('/admin/reservas/{reserva}/estado', [AdminController::class, 'updateEstadoReserva'])->name('admin.reservas.estado');
+    Route::get('/admin/reportes/exportar', [AdminController::class, 'exportarReporteCsv'])->name('admin.reportes.exportar');
 });
 
 // Rutas para Cliente
