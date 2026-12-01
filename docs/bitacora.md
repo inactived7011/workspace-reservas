@@ -8,3 +8,5 @@
 | 05/11/2026 | Aplicación de Branding (Tailwind) | — | Braulio Echevarria | Ninguna. |
 | 12/11/2026 | Desarrollo de vistas y modal de reservas (Hito 2) | 3 horas | Braulio Echevarria | Conflicto con Alpine.js en bucles. Solución: Modal nativo x-data. |
 | 17/11/2026 | Estructuración de documentación Hito 3 y cálculo de pesos | 1.5 horas | Braulio Echevarria | Ninguna. Ajuste de porcentajes al 70%. |
+| 01/12/2026 | Implementación del CRUD completo de espacios en Panel Administrador (AdminController + vista) | 1.5 horas | Se protegió la eliminación de espacios con reservas asociadas y se usaron modales Alpine nativos con validación backend. |
+| 01/12/2026 | Implementación de CRUD de espacios en Panel Admin y corrección de RoleMiddleware | 1.5 horas | Error `Target class [App\Http\Middleware\RoleMiddleware] does not exist` por falta de archivo del middleware tras registrar alias en `bootstrap/app.php`. Solución: creación de `RoleMiddleware.php` y `php artisan optimize:clear`. |
