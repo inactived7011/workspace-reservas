@@ -19,8 +19,13 @@ Route::get('/dashboard', function () {
 })->middleware(['auth', 'verified'])->name('dashboard');
 
 // Rutas para Administrador
-Route::middleware(['auth', 'verified'])->group(function () {
+// Rutas exclusivas para Administrador
+Route::middleware(['auth', 'verified', 'role:admin'])->group(function () {
     Route::get('/admin/dashboard', [AdminController::class, 'index'])->name('admin.dashboard');
+    Route::post('/admin/espacios', [AdminController::class, 'storeEspacio'])->name('admin.espacios.store');
+    Route::put('/admin/espacios/{espacio}', [AdminController::class, 'updateEspacio'])->name('admin.espacios.update');
+    Route::patch('/admin/espacios/{espacio}/toggle', [AdminController::class, 'toggleEspacio'])->name('admin.espacios.toggle');
+    Route::delete('/admin/espacios/{espacio}', [AdminController::class, 'destroyEspacio'])->name('admin.espacios.destroy');
 });
 
 // Rutas para Cliente
