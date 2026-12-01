@@ -2,6 +2,18 @@
     <div class="py-10" x-data="{ openCreate: false }">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
 
+            {{-- Navegación interna del Panel Admin --}}
+            <div class="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
+                <a href="{{ route('admin.dashboard') }}"
+                   class="px-4 py-2 text-sm font-semibold rounded-lg bg-sky-600 text-white shadow-sm">
+                    Gestión de Espacios
+                </a>
+                <a href="{{ route('admin.reservas.index') }}"
+                   class="px-4 py-2 text-sm font-semibold rounded-lg bg-white text-slate-700 border border-slate-300 hover:bg-slate-50">
+                    Reservas y Reportes
+                </a>
+            </div>
+
             {{-- Alertas de éxito, error de negocio y validación --}}
             @if (session('success'))
                 <div class="p-4 rounded-lg bg-green-100 border border-green-300 text-green-800 font-medium">
@@ -98,7 +110,6 @@
                                         @endif
                                     </td>
                                     <td class="px-6 py-4 text-right whitespace-nowrap space-x-1">
-                                        {{-- Botón Editar --}}
                                         <button
                                             type="button"
                                             @click="openEdit = true"
@@ -106,7 +117,6 @@
                                             Editar
                                         </button>
 
-                                        {{-- Botón Activar / Desactivar --}}
                                         <form action="{{ route('admin.espacios.toggle', $espacio) }}" method="POST" class="inline">
                                             @csrf
                                             @method('PATCH')
@@ -117,7 +127,6 @@
                                             </button>
                                         </form>
 
-                                        {{-- Botón Eliminar --}}
                                         <form action="{{ route('admin.espacios.destroy', $espacio) }}" method="POST" class="inline"
                                               onsubmit="return confirm('¿Seguro que deseas eliminar este espacio?');">
                                             @csrf
